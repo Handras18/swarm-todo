@@ -1,0 +1,5 @@
+ID             NAME                IMAGE                           NODE             DESIRED STATE   CURRENT STATE            ERROR                         PORTS
+yhnd6vjn0f2p   projekt_api.1       h4ndr4as/swarm-todo-api:1.0.0   docker-desktop   Running         Running 23 minutes ago                                 
+kj2ynwvllboa   projekt_api.2       h4ndr4as/swarm-todo-api:1.0.0   docker-desktop   Running         Running 23 minutes ago                                 
+xnn4862auapc   projekt_api.3       h4ndr4as/swarm-todo-api:1.0.0   docker-desktop   Running         Running 4 seconds ago                                  
+tveibrdcj1ql    \_ projekt_api.3   h4ndr4as/swarm-todo-api:1.0.0   docker-desktop   Shutdown        Failed 15 seconds ago    "task: non-zero exit (137)"   

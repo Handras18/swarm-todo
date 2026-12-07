@@ -1,0 +1,13 @@
+[
+    {
+        "CreatedAt": "2026-12-07T13:45:08Z",
+        "Driver": "local",
+        "Labels": {
+            "com.docker.stack.namespace": "projekt"
+        },
+        "Mountpoint": "/var/lib/docker/volumes/projekt_db-data/_data",
+        "Name": "projekt_db-data",
+        "Options": null,
+        "Scope": "local"
+    }
+]
