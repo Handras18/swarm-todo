@@ -1,0 +1,99 @@
+version: "3.8"
+
+services:
+
+  # ---------- FRONTEND: nginx, ez az EGYETLEN publikált port ----------
+  frontend:
+    image: h4ndr4as/swarm-todo-frontend:1.0.0
+    ports:
+      - target: 80
+        published: 8080
+        protocol: tcp
+    networks:
+      - frontend-net
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/healthz"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    deploy:
+      replicas: 2
+      restart_policy:
+        condition: any
+        delay: 5s
+      update_config:
+        parallelism: 1
+        delay: 10s
+        order: start-first
+
+  # ---------- API: Flask, állapotmentes, skálázható ----------
+  api:
+    image: h4ndr4as/swarm-todo-api:1.0.0
+    environment:
+      DB_HOST: db
+      DB_NAME: todos
+      DB_USER: todo
+      DB_PASSWORD_FILE: /run/secrets/db_password
+    secrets:
+      - db_password
+    networks:
+      - frontend-net
+      - backend-net
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/api/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+    deploy:
+      replicas: 2
+      restart_policy:
+        condition: any
+        delay: 5s
+      update_config:
+        parallelism: 1
+        delay: 10s
+        order: start-first
+
+  # ---------- DB: PostgreSQL, tartós volume ----------
+  db:
+    image: postgres:16.6-alpine
+    environment:
+      POSTGRES_DB: todos
+      POSTGRES_USER: todo
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets:
+      - db_password
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    networks:
+      - backend-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U todo -d todos"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    deploy:
+      replicas: 1
+      placement:
+        constraints:
+          - node.role == manager
+      restart_policy:
+        condition: any
+        delay: 5s
+
+networks:
+  frontend-net:
+    driver: overlay
+  backend-net:
+    driver: overlay
+    internal: true
+
+volumes:
+  db-data:
+
+secrets:
+  db_password:
+    external: true

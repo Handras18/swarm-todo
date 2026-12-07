@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="hu">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Swarm Todo</title>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        max-width: 600px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        background: #f4f6f8;
+        color: #222;
+      }
+      h1 {
+        margin-bottom: 0.2rem;
+      }
+      .sub {
+        color: #666;
+        margin-top: 0;
+      }
+      form {
+        display: flex;
+        gap: 0.5rem;
+        margin: 1.5rem 0;
+      }
+      input {
+        flex: 1;
+        padding: 0.6rem;
+        font-size: 1rem;
+        border: 1px solid #ccc;
+        border-radius: 6px;
+      }
+      button {
+        padding: 0.6rem 1rem;
+        font-size: 1rem;
+        border: 0;
+        border-radius: 6px;
+        background: #2563eb;
+        color: #fff;
+        cursor: pointer;
+      }
+      button.del {
+        background: #dc2626;
+        padding: 0.3rem 0.6rem;
+        font-size: 0.85rem;
+      }
+      ul {
+        list-style: none;
+        padding: 0;
+      }
+      li {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        background: #fff;
+        padding: 0.7rem;
+        border-radius: 6px;
+        margin-bottom: 0.5rem;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+      }
+      li span {
+        flex: 1;
+      }
+      li.done span {
+        text-decoration: line-through;
+        color: #888;
+      }
+      #info {
+        font-size: 0.85rem;
+        color: #555;
+        background: #e5e7eb;
+        padding: 0.5rem 0.7rem;
+        border-radius: 6px;
+      }
+      #error {
+        color: #dc2626;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>📋 Swarm Todo</h1>
+    <p class="sub">Docker Swarm projektfeladat – frontend + API + PostgreSQL</p>
+
+    <form id="form">
+      <input id="title" placeholder="Új feladat..." maxlength="200" required />
+      <button type="submit">Hozzáadás</button>
+    </form>
+
+    <p id="error"></p>
+    <ul id="list"></ul>
+    <p id="info">Betöltés...</p>
+
+    <script>
+      const list = document.getElementById("list");
+      const info = document.getElementById("info");
+      const error = document.getElementById("error");
+
+      async function api(method, url, body) {
+        const res = await fetch(url, {
+          method,
+          headers: body ? { "Content-Type": "application/json" } : {},
+          body: body ? JSON.stringify(body) : undefined,
+        });
+        if (!res.ok && res.status !== 204) {
+          const data = await res.json().catch(() => ({}));
+          throw new Error(data.error || `HTTP ${res.status}`);
+        }
+        return res.status === 204 ? null : res.json();
+      }
+
+      async function load() {
+        try {
+          const data = await api("GET", "/api/todos");
+          list.innerHTML = "";
+          for (const t of data.todos) {
+            const li = document.createElement("li");
+            if (t.done) li.classList.add("done");
+
+            const cb = document.createElement("input");
+            cb.type = "checkbox";
+            cb.checked = t.done;
+            cb.onchange = () =>
+              api("PATCH", `/api/todos/${t.id}`).then(load).catch(showError);
+
+            const span = document.createElement("span");
+            span.textContent = t.title; // textContent: védelem az XSS ellen
+
+            const del = document.createElement("button");
+            del.className = "del";
+            del.textContent = "Törlés";
+            del.onclick = () =>
+              api("DELETE", `/api/todos/${t.id}`).then(load).catch(showError);
+
+            li.append(cb, span, del);
+            list.append(li);
+          }
+          info.textContent = `${data.todos.length} elem • kiszolgáló API-replika: ${data.served_by}`;
+          error.textContent = "";
+        } catch (e) {
+          showError(e);
+        }
+      }
+
+      function showError(e) {
+        error.textContent = "Hiba: " + e.message;
+      }
+
+      document.getElementById("form").onsubmit = async (ev) => {
+        ev.preventDefault();
+        const input = document.getElementById("title");
+        try {
+          await api("POST", "/api/todos", { title: input.value });
+          input.value = "";
+          load();
+        } catch (e) {
+          showError(e);
+        }
+      };
+
+      load();
+    </script>
+  </body>
+</html>
